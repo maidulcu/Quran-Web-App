@@ -1,5 +1,6 @@
 import { getSurahMultipleEditions } from '../../lib/api';
 import { getSurahInfo } from '../../lib/surahInfo';
+import JsonLd from '../../components/JsonLd';
 import SurahDetail from './SurahDetail';
 
 const SURAH_NAMES = {
@@ -75,17 +76,12 @@ export async function generateStaticParams() {
   }));
 }
 
-export async function generateMetadata({ params }) {
-  const id = Number(params.id);
+function buildSurahSchema(id) {
   const name = SURAH_NAMES[id] || `Surah ${id}`;
   const translation = SURAH_TRANSLATIONS[id] || '';
   const info = getSurahInfo(id);
 
-  const description = info.summary
-    ? `${info.summary.substring(0, 155)}...`
-    : `Read and listen to Surah ${name} (${translation}) — Arabic text with Sahih International English translation and audio recitation. Full chapter with all ${AYAH_COUNTS[id] || ''} verses.`;
-
-  const schema = {
+  return {
     '@context': 'https://schema.org',
     '@type': 'Book',
     name: `Surah ${name} (${translation})`,
@@ -105,6 +101,17 @@ export async function generateMetadata({ params }) {
     inLanguage: ['ar', 'en'],
     url: `https://quran.learntrueislam.com/surah/${id}`,
   };
+}
+
+export async function generateMetadata({ params }) {
+  const id = Number(params.id);
+  const name = SURAH_NAMES[id] || `Surah ${id}`;
+  const translation = SURAH_TRANSLATIONS[id] || '';
+  const info = getSurahInfo(id);
+
+  const description = info.summary
+    ? `${info.summary.substring(0, 155)}...`
+    : `Read and listen to Surah ${name} (${translation}) — Arabic text with Sahih International English translation and audio recitation. Full chapter with all ${AYAH_COUNTS[id] || ''} verses.`;
 
   return {
     title: `Surah ${name} (${translation}) - Full Arabic Text & English Translation | Quran Web App`,
@@ -121,14 +128,12 @@ export async function generateMetadata({ params }) {
       title: `Surah ${name} (${translation}) - Full Arabic Text & English Translation`,
       description,
     },
-    other: {
-      'ld+json': JSON.stringify(schema),
-    },
   };
 }
 
 export default async function SurahPage({ params }) {
   const id = Number(params.id);
+  const schema = buildSurahSchema(id);
   let initialData = null;
 
   try {
@@ -151,5 +156,10 @@ export default async function SurahPage({ params }) {
     // Client component will handle the error state
   }
 
-  return <SurahDetail initialData={initialData} />;
+  return (
+    <>
+      <JsonLd data={schema} />
+      <SurahDetail initialData={initialData} />
+    </>
+  );
 }

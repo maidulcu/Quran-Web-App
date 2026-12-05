@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { getVerseOfDay } from '../lib/verseOfDay';
 import { getAyahMultipleEditions } from '../lib/api';
 
-export default function VerseOfDay() {
+export default function VerseOfDay({ onLoaded }) {
   const [verse, setVerse] = useState(null);
   const [arabic, setArabic] = useState('');
   const [translation, setTranslation] = useState('');
@@ -17,13 +17,16 @@ export default function VerseOfDay() {
     getAyahMultipleEditions(vod.surahNumber, vod.ayahNumber, ['ar.alafasy', 'en.sahih'])
       .then(data => {
         if (data?.data?.[0]?.text && data?.data?.[1]?.text) {
-          setArabic(data.data[0].text);
-          setTranslation(data.data[1].text);
+          const ar = data.data[0].text;
+          const tr = data.data[1].text;
+          setArabic(ar);
+          setTranslation(tr);
+          onLoaded?.({ ...vod, arabic: ar, translation: tr });
         }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [onLoaded]);
 
   if (loading || !verse) {
     return (

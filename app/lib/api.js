@@ -186,6 +186,18 @@ export async function getAlQuranCloudTafsir(surahId, editionId) {
 }
 
 /**
+ * Strip dangerous tags/attributes from third-party tafsir HTML before rendering.
+ * @param {string} html
+ */
+function sanitizeTafsirHtml(html) {
+  return String(html)
+    .replace(/<(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed)\b[^>]*\/?>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, ' $1=$2#$2');
+}
+
+/**
  * Fetch tafsir for an entire surah from Quran.com (English tafsirs).
  * Returns an object keyed by ayah number: { 1: tafsirHtml, 2: tafsirHtml, ... }
  */
@@ -196,7 +208,7 @@ export async function getQuranComTafsir(surahId, tafsirId) {
   tafsirs.forEach((t) => {
     const verseNum = Number(t.verse_key.split(':')[1]);
     if (t.text && t.text.trim()) {
-      result[verseNum] = t.text;
+      result[verseNum] = sanitizeTafsirHtml(t.text);
     }
   });
   return result;

@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
     cleartext: false,
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
     backgroundColor: '#004532',
     webContentsDebuggingEnabled: false,
   },

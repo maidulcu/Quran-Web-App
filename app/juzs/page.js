@@ -93,7 +93,7 @@ export default function JuzList() {
         {filtered.map((juz) => (
           <Link
             key={juz.juz}
-            href={`/surah/${juz.startSurah}/${juz.startAyah}`}
+            href={`/surah/${juz.startSurah}#ayah-${juz.startAyah}`}
             className="group block relative overflow-hidden bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm ring-1 ring-outline-variant/40 dark:ring-outline-variant-dark/40 hover:shadow-elevation-2 hover:ring-primary/30 transition-all duration-200"
           >
             {/* Arabic text overlay */}

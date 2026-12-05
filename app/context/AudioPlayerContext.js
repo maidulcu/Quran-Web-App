@@ -16,18 +16,26 @@ export function AudioPlayerProvider({ children }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentAyah, setCurrentAyah] = useState(null);
   const [queue, setQueue] = useState([]);
+  const [history, setHistory] = useState([]);
   const [playbackRate, setPlaybackRateState] = useState(1);
   const [repeatMode, setRepeatMode] = useState('none');
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const audioRef = useRef(null);
+  const currentAyahRef = useRef(null);
   const repeatCountRef = useRef({ mode: 'none', count: 0 });
   const playAudioRef = useRef(null);
 
-  const playAudio = useCallback(async (ayah) => {
+  const playAudio = useCallback(async (ayah, { recordHistory = true } = {}) => {
     const audio = audioRef.current;
     if (!audio || !ayah?.audio) return;
 
+    const prevAyah = currentAyahRef.current;
+    if (recordHistory && prevAyah && (prevAyah.surahName !== ayah.surahName || prevAyah.number !== ayah.number)) {
+      setHistory(prev => [...prev.slice(-49), prevAyah]);
+    }
+
+    currentAyahRef.current = ayah;
     setCurrentAyah(ayah);
     repeatCountRef.current = { mode: repeatCountRef.current.mode, count: 0 };
 
@@ -141,9 +149,32 @@ export function AudioPlayerProvider({ children }) {
       audio.pause();
       audio.currentTime = 0;
     }
+    currentAyahRef.current = null;
     setIsPlaying(false);
     setCurrentAyah(null);
     setProgress(0);
+  }, []);
+
+  const playNext = useCallback(() => {
+    setQueue(prev => {
+      if (prev.length === 0) return prev;
+      const [next, ...remaining] = prev;
+      setTimeout(() => playAudioRef.current?.(next), 0);
+      return remaining;
+    });
+  }, []);
+
+  const playPrevious = useCallback(() => {
+    setHistory(prev => {
+      if (prev.length === 0) return prev;
+      const previous = prev[prev.length - 1];
+      const current = currentAyahRef.current;
+      if (current) {
+        setQueue(q => [current, ...q]);
+      }
+      setTimeout(() => playAudioRef.current?.(previous, { recordHistory: false }), 0);
+      return prev.slice(0, -1);
+    });
   }, []);
 
   const seekTo = useCallback((fraction) => {
@@ -174,6 +205,8 @@ export function AudioPlayerProvider({ children }) {
 
   const controls = useMemo(() => ({
     playAudio,
+    playNext,
+    playPrevious,
     pauseAudio,
     togglePlayPause,
     stopAudio,
@@ -181,15 +214,16 @@ export function AudioPlayerProvider({ children }) {
     setPlaybackRate,
     setQueue,
     cycleRepeatMode,
-  }), [playAudio, pauseAudio, togglePlayPause, stopAudio, seekTo, setPlaybackRate, cycleRepeatMode]);
+  }), [playAudio, playNext, playPrevious, pauseAudio, togglePlayPause, stopAudio, seekTo, setPlaybackRate, cycleRepeatMode]);
 
   const state = useMemo(() => ({
     isPlaying,
     currentAyah,
     queue,
+    hasPrevious: history.length > 0,
     playbackRate,
     repeatMode,
-  }), [isPlaying, currentAyah, queue, playbackRate, repeatMode]);
+  }), [isPlaying, currentAyah, queue, history.length, playbackRate, repeatMode]);
 
   const progressValue = useMemo(() => ({ progress, duration }), [progress, duration]);
 

@@ -32,7 +32,7 @@ const SURAH_NAMES = {
 const FILTERS = ['All Bookmarks', 'Surahs', 'Ayahs'];
 
 export default function Bookmarks() {
-  const { bookmarks, isLoading, removeBookmark } = useBookmarks();
+  const { bookmarks, isLoading, removeBookmark, clearBookmarks } = useBookmarks();
   const [activeFilter, setActiveFilter] = useState('All Bookmarks');
   const [editing, setEditing] = useState(false);
 
@@ -67,14 +67,16 @@ export default function Bookmarks() {
           <p className="text-sm text-gray-500 dark:text-gray-400 font-body">Your saved Surahs and Ayahs</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setEditing(!editing)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 ring-outline-variant/50 dark:ring-outline-variant-dark/50 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-body">
-            <span className="material-symbols-outlined text-[16px]">edit</span>
-            Edit
+          <button onClick={() => setEditing(!editing)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 text-sm transition-colors font-body ${editing ? 'ring-primary bg-primary-container dark:bg-primary-container-dark text-primary' : 'ring-outline-variant/50 dark:ring-outline-variant-dark/50 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
+            <span className="material-symbols-outlined text-[16px]">{editing ? 'check' : 'edit'}</span>
+            {editing ? 'Done' : 'Edit'}
           </button>
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 ring-error/30 text-sm text-error hover:bg-error-container/30 transition-colors font-body">
-            <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
-            Clear All
-          </button>
+          {bookmarks.length > 0 && (
+            <button onClick={clearBookmarks} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 ring-error/30 text-sm text-error hover:bg-error-container/30 transition-colors font-body">
+              <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
+              Clear All
+            </button>
+          )}
         </div>
       </div>
 
@@ -124,7 +126,17 @@ export default function Bookmarks() {
                     <h3 className="font-display font-semibold text-gray-900 dark:text-white">
                       {bookmark.surahName || SURAH_NAMES[bookmark.surahNumber] || `Surah ${bookmark.surahNumber}`}
                     </h3>
-                    <span className="material-symbols-outlined text-primary text-[20px] fill">bookmark</span>
+                    {editing ? (
+                      <button
+                        onClick={() => removeBookmark(bookmark.surahNumber, bookmark.number)}
+                        className="p-1 rounded-full text-error hover:bg-error-container/30 transition-colors"
+                        aria-label={`Remove bookmark for ${bookmark.surahName || `Surah ${bookmark.surahNumber}`} ${bookmark.number ? `Ayah ${bookmark.number}` : ''}`}
+                      >
+                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                      </button>
+                    ) : (
+                      <span className="material-symbols-outlined text-primary text-[20px] fill">bookmark</span>
+                    )}
                   </div>
 
                   {bookmark.number ? (
@@ -153,7 +165,7 @@ export default function Bookmarks() {
                       <span className="material-symbols-outlined text-[14px]">calendar_today</span>
                       Saved {bookmark.savedAt ? new Date(bookmark.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently'}
                     </div>
-                    <Link href={`/surah/${bookmark.surahNumber}${bookmark.number ? `/${bookmark.number}` : ''}`} className="text-xs text-primary font-medium font-body hover:text-primary-600 transition-colors flex items-center gap-1">
+                    <Link href={`/surah/${bookmark.surahNumber}${bookmark.number ? `#ayah-${bookmark.number}` : ''}`} className="text-xs text-primary font-medium font-body hover:text-primary-600 transition-colors flex items-center gap-1">
                       {bookmark.number ? 'Go to Ayah' : 'Read'}
                       <span className="material-symbols-outlined text-[14px]">chevron_right</span>
                     </Link>

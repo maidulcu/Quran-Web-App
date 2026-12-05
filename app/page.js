@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLastRead } from './hooks/useLastRead';
 import VerseOfDay from './components/VerseOfDay';
@@ -8,7 +8,27 @@ import VerseOfDay from './components/VerseOfDay';
 export default function Home() {
   const router = useRouter();
   const [q, setQ] = useState('');
+  const [vodData, setVodData] = useState(null);
+  const [vodCopied, setVodCopied] = useState(false);
   const { lastRead } = useLastRead();
+
+  const handleShareVod = useCallback(async () => {
+    if (!vodData) return;
+    const text = `${vodData.arabic}\n\n${vodData.translation}\n\n— Surah ${vodData.surahName} ${vodData.surahNumber}:${vodData.ayahNumber}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Verse of the Day — Surah ${vodData.surahName}`, text });
+        return;
+      } catch {
+        return;
+      }
+    }
+    try {
+      await navigator.clipboard?.writeText(text);
+      setVodCopied(true);
+      setTimeout(() => setVodCopied(false), 2000);
+    } catch {}
+  }, [vodData]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -24,10 +44,10 @@ export default function Home() {
   ];
 
   const quickLinks = [
-    { href: '/search', title: 'Daily Dhikr', icon: 'spa', color: 'text-primary', bg: 'bg-primary-container dark:bg-primary-container-dark' },
+    { href: '/search', title: 'Search Quran', icon: 'search', color: 'text-primary', bg: 'bg-primary-container dark:bg-primary-container-dark' },
     { href: '/juzs', title: 'Juz Index', icon: 'import_contacts', color: 'text-primary', bg: 'bg-primary-container dark:bg-primary-container-dark' },
     { href: '/surahs', title: 'Browse Surahs', icon: 'explore', color: 'text-secondary', bg: 'bg-secondary-container dark:bg-secondary-container-dark' },
-    { href: '/progress', title: 'My Notes', icon: 'edit_note', color: 'text-primary', bg: 'bg-primary-container dark:bg-primary-container-dark' },
+    { href: '/notes', title: 'My Notes', icon: 'edit_note', color: 'text-primary', bg: 'bg-primary-container dark:bg-primary-container-dark' },
   ];
 
   return (
@@ -36,7 +56,7 @@ export default function Home() {
       <section className="container mx-auto px-4 pt-4 pb-3">
         {lastRead ? (
           <Link
-            href={`/surah/${lastRead.surahNumber}/${lastRead.ayahNumber}`}
+            href={`/surah/${lastRead.surahNumber}#ayah-${lastRead.ayahNumber}`}
             className="block relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary-600 p-5 shadow-elevation-2 hover:shadow-lg transition-all"
           >
             <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent" />
@@ -103,11 +123,16 @@ export default function Home() {
               <span className="material-symbols-outlined text-secondary text-[20px]">wb_sunny</span>
               <span className="text-xs font-semibold text-secondary uppercase tracking-wider font-body">Verse of the Day</span>
             </div>
-            <button className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-400" aria-label="Share verse">
-              <span className="material-symbols-outlined text-[18px]">share</span>
+            <button
+              onClick={handleShareVod}
+              disabled={!vodData}
+              className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-400 hover:text-primary disabled:opacity-40"
+              aria-label={vodCopied ? 'Verse copied' : 'Share verse'}
+            >
+              <span className="material-symbols-outlined text-[18px]">{vodCopied ? 'check' : 'share'}</span>
             </button>
           </div>
-          <VerseOfDay />
+          <VerseOfDay onLoaded={setVodData} />
         </div>
       </section>
 

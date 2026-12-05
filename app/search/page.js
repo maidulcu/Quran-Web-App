@@ -101,7 +101,7 @@ export default function Search() {
           {results.map((result, index) => (
             <Link
               key={index}
-              href={`/surah/${result.surah.number}/${result.numberInSurah}`}
+              href={`/surah/${result.surah.number}#ayah-${result.numberInSurah}`}
               className="block bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm ring-1 ring-outline-variant/40 dark:ring-outline-variant-dark/40 hover:shadow-elevation-2 transition-all"
             >
               <div className="text-sm text-gray-500 dark:text-gray-400 mb-2 font-body">

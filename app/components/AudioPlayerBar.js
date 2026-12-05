@@ -5,9 +5,9 @@ import { useAudioControls, useAudioState, useAudioProgress } from '../context/Au
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 export default function AudioPlayerBar() {
-  const { isPlaying, currentAyah, queue, playbackRate, repeatMode } = useAudioState();
+  const { isPlaying, currentAyah, queue, hasPrevious, playbackRate, repeatMode } = useAudioState();
   const { progress } = useAudioProgress();
-  const { togglePlayPause, seekTo, setPlaybackRate, playAudio, setQueue, cycleRepeatMode } = useAudioControls();
+  const { togglePlayPause, seekTo, setPlaybackRate, playAudio, playNext, playPrevious, setQueue, cycleRepeatMode } = useAudioControls();
   const [showSpeeds, setShowSpeeds] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
 
@@ -128,11 +128,9 @@ export default function AudioPlayerBar() {
 
             {/* Previous */}
             <button
-              onClick={() => {
-                const idx = queue.findIndex(q => q.surahName === currentAyah.surahName && q.number === currentAyah.number);
-                if (idx > 0) playAudio(queue[idx - 1]);
-              }}
-              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-400"
+              onClick={playPrevious}
+              disabled={!hasPrevious}
+              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-400 disabled:opacity-40 disabled:pointer-events-none"
               aria-label="Previous ayah"
             >
               <span className="material-symbols-outlined text-[20px]">skip_previous</span>
@@ -151,10 +149,9 @@ export default function AudioPlayerBar() {
 
             {/* Next */}
             <button
-              onClick={() => {
-                if (queue.length > 0) playAudio(queue[0]);
-              }}
-              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-400"
+              onClick={playNext}
+              disabled={queue.length === 0}
+              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-400 disabled:opacity-40 disabled:pointer-events-none"
               aria-label="Next ayah"
             >
               <span className="material-symbols-outlined text-[20px]">skip_next</span>

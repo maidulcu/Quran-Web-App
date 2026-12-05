@@ -15,6 +15,7 @@ import { parseTajweedText, TAJWEED_COLORS } from '../../lib/tajweed';
 import { getSurahInfo } from '../../lib/surahInfo';
 import { useWordByWord } from '../../hooks/useWordByWord';
 import { useNotes } from '../../hooks/useNotes';
+import { useBookmarks } from '../../hooks/useBookmarks';
 import FontSizeSlider from '../../components/FontSizeSlider';
 import AyahNote from '../../components/AyahNote';
 import TafsirSelector from '../../components/TafsirSelector';
@@ -66,6 +67,7 @@ export default function SurahDetail({ initialData }) {
   const { tajweedEnabled, toggleTajweed } = useTajweed();
   const { enabled: wbwEnabled, toggle: toggleWbw, fetchSurahWords, wordData } = useWordByWord();
   const { getNote, saveNote, deleteNote } = useNotes();
+  const { isBookmarked, toggleBookmark } = useBookmarks();
   const { selected: selectedTranslations, available: transAvailable, toggleTranslation } = useTranslations();
   const [tajweedData, setTajweedData] = useState({});
   const [tajweedLoading, setTajweedLoading] = useState(false);
@@ -104,6 +106,25 @@ export default function SurahDetail({ initialData }) {
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [surah?.number]);
+
+  // Support deep links like /surah/2#ayah-255 even when the target ayah is beyond PAGE_SIZE.
+  useEffect(() => {
+    if (!surah || typeof window === 'undefined') return;
+    const match = window.location.hash.match(/^#ayah-(\d+)$/);
+    if (!match) return;
+    const targetAyah = Number(match[1]);
+    if (!targetAyah || targetAyah > surah.ayahs.length) return;
+    if (targetAyah > visibleCount) {
+      setVisibleCount(Math.min(
+        Math.ceil(targetAyah / PAGE_SIZE) * PAGE_SIZE,
+        surah.ayahs.length
+      ));
+      return;
+    }
+    requestAnimationFrame(() => {
+      ayahRefs.current[targetAyah]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [surah, visibleCount]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -427,9 +448,10 @@ export default function SurahDetail({ initialData }) {
         {surah.ayahs.slice(0, visibleCount).map((ayah) => (
           <article
             key={ayah.number}
+            id={`ayah-${ayah.number}`}
             ref={(el) => { ayahRefs.current[ayah.number] = el; }}
             data-ayah={ayah.number}
-            className={`bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm ring-1 transition-all duration-300 ${
+            className={`scroll-mt-20 bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm ring-1 transition-all duration-300 ${
               isCurrentAyah(ayah.number) && isPlaying
                 ? 'ring-2 ring-primary bg-primary-container/30 dark:bg-primary-container-dark/30 shadow-elevation-2'
                 : 'ring-outline-variant/40 dark:ring-outline-variant-dark/40 hover:shadow-elevation-2'
@@ -444,8 +466,21 @@ export default function SurahDetail({ initialData }) {
                     <span className="material-symbols-outlined text-[16px]">{isCurrentAyah(ayah.number) && isPlaying ? 'pause' : 'play_arrow'}</span>
                   </button>
                 )}
-                <button onClick={() => {}} className="p-1.5 rounded-full text-gray-400 hover:text-primary hover:bg-primary-container/50 dark:hover:bg-primary-container-dark/50 transition-colors" aria-label={`Bookmark ayah ${ayah.number}`}>
-                  <span className="material-symbols-outlined text-[18px]">bookmark_border</span>
+                <button
+                  onClick={() => toggleBookmark({
+                    surahNumber: surah.number,
+                    surahName: surah.englishName,
+                    number: ayah.number,
+                    text: ayah.text,
+                    savedAt: Date.now(),
+                  })}
+                  className={`p-1.5 rounded-full transition-colors ${isBookmarked(surah.number, ayah.number) ? 'text-primary bg-primary-container/50 dark:bg-primary-container-dark/50' : 'text-gray-400 hover:text-primary hover:bg-primary-container/50 dark:hover:bg-primary-container-dark/50'}`}
+                  aria-label={isBookmarked(surah.number, ayah.number) ? `Remove bookmark for ayah ${ayah.number}` : `Bookmark ayah ${ayah.number}`}
+                  aria-pressed={isBookmarked(surah.number, ayah.number)}
+                >
+                  <span className={`material-symbols-outlined text-[18px] ${isBookmarked(surah.number, ayah.number) ? 'fill' : ''}`}>
+                    {isBookmarked(surah.number, ayah.number) ? 'bookmark' : 'bookmark_border'}
+                  </span>
                 </button>
               </div>
               <div className="flex items-center gap-0.5">
