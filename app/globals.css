@@ -70,6 +70,10 @@ body {
     display: none;
   }
 
+  .safe-area-pb {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
   .bg-pattern {
     background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30Z' fill='%23004532' fill-opacity='0.03'/%3E%3C/svg%3E");
     background-repeat: repeat;
@@ -93,15 +97,15 @@ body {
   }
 }
 
-/* Tajweed colors - Design System */
+/* Tajweed colors - Design System (must stay in sync with TAJWEED_COLORS in lib/tajweed.js) */
 .tajweed-madd { color: #d946ef; }
 .tajweed-ghunnah { color: #f59e0b; }
-.tajweed-idgham { color: #10b981; }
-.tajweed-qalqalah { color: #3b82f6; }
+.tajweed-idgham { color: #0ea5e9; }
+.tajweed-qalqalah { color: #ef4444; }
 .tajweed-ikhfa { color: #10b981; }
-.tajweed-ham { color: #d946ef; }
-.tajweed-lam { color: #10b981; }
-.tajweed-pause { color: #00695C; }
+.tajweed-ham { color: #8b5cf6; }
+.tajweed-lam { color: #14b8a6; }
+.tajweed-pause { color: #64748b; }
 
 /* Font size levels */
 .font-size-s .quran-text { font-size: 1.5rem; line-height: 2.5; }

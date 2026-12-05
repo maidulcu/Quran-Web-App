@@ -1,8 +1,14 @@
 'use client';
-import { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { getLocalAudioUrl, cacheAudio } from '../lib/audioCache';
 
-const AudioPlayerContext = createContext();
+// Three separate contexts so that the high-frequency `progress` updates
+// (fired ~4×/sec by the audio `timeupdate` event) only re-render the
+// components that actually display progress (the player bar), and not the
+// heavy surah/ayah lists that merely care about play state / current ayah.
+const AudioControlsContext = createContext(null);
+const AudioStateContext = createContext(null);
+const AudioProgressContext = createContext(null);
 
 const REPEAT_MODES = ['none', 'one', 'three', 'five', 'all'];
 
@@ -10,12 +16,12 @@ export function AudioPlayerProvider({ children }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentAyah, setCurrentAyah] = useState(null);
   const [queue, setQueue] = useState([]);
-  const [progress, setProgress] = useState(0);
-  const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRateState] = useState(1);
   const [repeatMode, setRepeatMode] = useState('none');
-  const repeatCountRef = useRef(0);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
   const audioRef = useRef(null);
+  const repeatCountRef = useRef({ mode: 'none', count: 0 });
   const playAudioRef = useRef(null);
 
   const playAudio = useCallback(async (ayah) => {
@@ -23,9 +29,8 @@ export function AudioPlayerProvider({ children }) {
     if (!audio || !ayah?.audio) return;
 
     setCurrentAyah(ayah);
-    repeatCountRef.current = 0;
+    repeatCountRef.current = { mode: repeatCountRef.current.mode, count: 0 };
 
-    // Prefer a locally cached copy so playback works offline.
     const local = await getLocalAudioUrl(ayah.audio);
     audio.src = local || ayah.audio;
     audio.playbackRate = playbackRate;
@@ -35,7 +40,6 @@ export function AudioPlayerProvider({ children }) {
       setIsPlaying(false);
     });
 
-    // If we had to stream it, cache it in the background for next time.
     if (!local) cacheAudio(ayah.audio);
   }, [playbackRate]);
 
@@ -65,9 +69,7 @@ export function AudioPlayerProvider({ children }) {
       const mode = repeatCountRef.current.mode;
       const count = repeatCountRef.current.count;
 
-      // Handle repeat modes
       if (mode === 'one') {
-        // Repeat current ayah indefinitely
         audio.currentTime = 0;
         audio.play().then(() => setIsPlaying(true)).catch(() => {});
         return;
@@ -81,11 +83,9 @@ export function AudioPlayerProvider({ children }) {
           audio.play().then(() => setIsPlaying(true)).catch(() => {});
           return;
         }
-        // Reset count and advance
         repeatCountRef.current.count = 0;
       }
 
-      // Advance to next in queue
       setQueue(prev => {
         if (prev.length > 0) {
           const next = prev[0];
@@ -94,7 +94,6 @@ export function AudioPlayerProvider({ children }) {
           setTimeout(() => playAudioRef.current?.(next), 300);
           return remaining;
         }
-        // No queue — stop
         setIsPlaying(false);
         repeatCountRef.current = { mode: 'none', count: 0 };
         return prev;
@@ -173,33 +172,60 @@ export function AudioPlayerProvider({ children }) {
     });
   }, []);
 
+  const controls = useMemo(() => ({
+    playAudio,
+    pauseAudio,
+    togglePlayPause,
+    stopAudio,
+    seekTo,
+    setPlaybackRate,
+    setQueue,
+    cycleRepeatMode,
+  }), [playAudio, pauseAudio, togglePlayPause, stopAudio, seekTo, setPlaybackRate, cycleRepeatMode]);
+
+  const state = useMemo(() => ({
+    isPlaying,
+    currentAyah,
+    queue,
+    playbackRate,
+    repeatMode,
+  }), [isPlaying, currentAyah, queue, playbackRate, repeatMode]);
+
+  const progressValue = useMemo(() => ({ progress, duration }), [progress, duration]);
+
   return (
-    <AudioPlayerContext.Provider value={{
-      isPlaying,
-      currentAyah,
-      queue,
-      progress,
-      duration,
-      playbackRate,
-      repeatMode,
-      playAudio,
-      pauseAudio,
-      togglePlayPause,
-      stopAudio,
-      seekTo,
-      setPlaybackRate,
-      setQueue,
-      cycleRepeatMode
-    }}>
-      {children}
-    </AudioPlayerContext.Provider>
+    <AudioControlsContext.Provider value={controls}>
+      <AudioStateContext.Provider value={state}>
+        <AudioProgressContext.Provider value={progressValue}>
+          {children}
+        </AudioProgressContext.Provider>
+      </AudioStateContext.Provider>
+    </AudioControlsContext.Provider>
   );
 }
 
-export const useAudioPlayer = () => {
-  const context = useContext(AudioPlayerContext);
-  if (!context) {
-    throw new Error('useAudioPlayer must be used within AudioPlayerProvider');
-  }
+export const useAudioControls = () => {
+  const context = useContext(AudioControlsContext);
+  if (!context) throw new Error('useAudioControls must be used within AudioPlayerProvider');
   return context;
+};
+
+export const useAudioState = () => {
+  const context = useContext(AudioStateContext);
+  if (!context) throw new Error('useAudioState must be used within AudioPlayerProvider');
+  return context;
+};
+
+export const useAudioProgress = () => {
+  return useContext(AudioProgressContext) || { progress: 0, duration: 0 };
+};
+
+// Backwards-compatible combined hook. Prefer the granular hooks above so that
+// components which only need play-state/current-ayah don't re-render on every
+// progress tick.
+export const useAudioPlayer = () => {
+  const controls = useAudioControls();
+  const state = useAudioState();
+  const progress = useAudioProgress();
+  return { ...controls, ...state, ...progress };
 };

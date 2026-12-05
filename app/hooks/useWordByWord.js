@@ -1,7 +1,7 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { storage } from '../lib/storage';
-import { getWordByWord } from '../lib/api';
+import { getSurahWordByWord } from '../lib/api';
 
 const WBW_KEY = 'wordByWordEnabled';
 
@@ -9,6 +9,7 @@ export function useWordByWord() {
   const [enabled, setEnabled] = useState(false);
   const [wordData, setWordData] = useState({});
   const [loading, setLoading] = useState(false);
+  const fetchingRef = useRef(false);
 
   useEffect(() => {
     storage.get(WBW_KEY).then(stored => {
@@ -24,17 +25,28 @@ export function useWordByWord() {
     });
   }, []);
 
-  const fetchWords = useCallback(async (surahId, ayahNumber) => {
-    const key = `${surahId}:${ayahNumber}`;
-    if (wordData[key]) return wordData[key];
+  // Batch-fetch word-by-word data for a whole surah in one go. Safe to call
+  // repeatedly: a second call while one is in flight is a no-op.
+  const fetchSurahWords = useCallback(async (surahId) => {
+    if (fetchingRef.current) return;
+    if (wordData[surahId] !== undefined) return;
+    fetchingRef.current = true;
+    setLoading(true);
     try {
-      setLoading(true);
-      const words = await getWordByWord(surahId, ayahNumber);
-      setWordData(prev => ({ ...prev, [key]: words }));
-      return words;
-    } catch { return []; }
-    finally { setLoading(false); }
+      const all = await getSurahWordByWord(surahId);
+      setWordData(prev => ({ ...prev, [surahId]: all }));
+    } catch {
+      // Leave empty; lines simply render nothing.
+    } finally {
+      setLoading(false);
+      fetchingRef.current = false;
+    }
   }, [wordData]);
 
-  return { enabled, toggle, fetchWords, wordData, loading };
+  // Look up words for a single ayah from the cached surah batch.
+  const getWords = useCallback((surahId, ayahNumber) => {
+    return wordData[surahId]?.[ayahNumber] || [];
+  }, [wordData]);
+
+  return { enabled, toggle, fetchSurahWords, getWords, wordData, loading };
 }

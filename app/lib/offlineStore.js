@@ -181,13 +181,12 @@ export async function fetchJson(url, options = {}) {
   const isBrowser = typeof window !== 'undefined';
 
   // 1. Pre-baked asset (always fresh, works fully offline from first launch).
+  //    No need to mirror it into IndexedDB — it already ships inside the app.
   if (bundledPath && isBrowser) {
     try {
       const res = await fetch(bundledPath);
       if (res.ok) {
-        const data = await res.json();
-        if (persist) idbSet(url, { data, timestamp: Date.now() });
-        return data;
+        return await res.json();
       }
     } catch {
       /* fall through to cache / network */

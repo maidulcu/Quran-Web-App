@@ -2,7 +2,7 @@
 import { memo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useAudioPlayer } from '../context/AudioPlayerContext';
+import { useAudioState } from '../context/AudioPlayerContext';
 
 const NAV_LINKS = [
   { href: '/surahs', label: 'All Surahs' },
@@ -14,7 +14,7 @@ const NAV_LINKS = [
 ];
 
 const Footer = memo(function Footer() {
-  const { currentAyah } = useAudioPlayer();
+  const { currentAyah } = useAudioState();
 
   return (
     <footer className={`bg-white dark:bg-gray-900 border-t border-outline-variant/30 dark:border-outline-variant-dark/30 transition-all ${currentAyah ? 'pb-36 md:pb-20' : 'pb-16 md:pb-0'}`}>
@@ -79,6 +79,10 @@ const Footer = memo(function Footer() {
 
         <div className="mt-8 pt-6 border-t border-outline-variant/30 dark:border-outline-variant-dark/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-500 font-body">
           <p>&copy; {new Date().getFullYear()} Al-Quran. Developed by <a href="https://dynamicweblab.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary-600 transition-colors">Dynamic Web Lab</a>.</p>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-primary dark:hover:text-primary-300 transition-colors">Privacy Policy</Link>
+            <a href="https://dynamicweblab.com" target="_blank" rel="noopener noreferrer" className="hover:text-primary dark:hover:text-primary-300 transition-colors">dynamicweblab.com</a>
+          </div>
         </div>
       </div>
     </footer>

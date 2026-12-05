@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState, useCallback, useEffect, memo } from 'react';
 import { usePathname } from 'next/navigation';
 import { storage } from '../lib/storage';
+import { useReadingProgress } from '../hooks/useReadingProgress';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home' },
@@ -23,6 +24,8 @@ const Header = memo(function Header() {
     return stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
   });
   const pathname = usePathname();
+  const { getOverallProgress } = useReadingProgress();
+  const overallPercent = getOverallProgress().percent;
 
   useEffect(() => {
     storage.get('theme').then(stored => {
@@ -64,9 +67,9 @@ const Header = memo(function Header() {
         <Link href="/" className="flex items-center gap-2.5 group">
           <div className="relative w-9 h-9 rounded-full bg-primary-container dark:bg-primary-container-dark flex items-center justify-center overflow-hidden">
             <span className="material-symbols-outlined text-primary text-lg fill">person</span>
-            <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 36 36">
+            <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
               <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="2" className="text-outline-variant dark:text-outline-variant-dark" />
-              <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="65, 100" className="text-primary" />
+              <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={`${overallPercent}, 100`} className="text-primary" />
             </svg>
           </div>
           <span className="text-headline-lg-mobile font-display font-semibold text-primary dark:text-primary-300 hidden sm:block">
@@ -117,9 +120,9 @@ const Header = memo(function Header() {
             aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isMenuOpen}
           >
-            <span className="material-symbols-outlined text-[20px]">
-              {isMenuOpen ? 'close' : 'settings'}
-            </span>
+              <span className="material-symbols-outlined text-[20px]">
+               {isMenuOpen ? 'close' : 'menu'}
+             </span>
           </button>
         </div>
       </div>

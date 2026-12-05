@@ -8,7 +8,7 @@
  *   4. Network fallback that persists the result for next time.
  */
 
-import { fetchJson, idbClear, idbDelete, idbSet } from './offlineStore';
+import { fetchJson, idbClear, idbDelete, idbGet, idbSet } from './offlineStore';
 
 const API_BASE_URL = 'https://api.alquran.cloud/v1';
 const EXTERNAL_API_BASE = 'https://api.alquran.cloud/v1';
@@ -246,6 +246,41 @@ export async function getWordByWord(surahId, ayahNumber) {
       translation: w.translation?.text?.trim() || '',
       transliteration: w.transliteration?.text?.trim() || '',
     }));
+}
+
+const mapVerseWords = (verse) =>
+  (verse.words || [])
+    .filter((w) => w.char_type_name === 'word')
+    .map((w) => ({
+      text: w.text,
+      translation: w.translation?.text?.trim() || '',
+      transliteration: w.transliteration?.text?.trim() || '',
+    }));
+
+/**
+ * Batch-fetch word-by-word translations for an ENTIRE surah in a few paged
+ * requests (instead of one request per ayah). Returns a map keyed by ayah
+ * number: { 1: [word, ...], 2: [...], ... }.
+ * @param {number} surahId - Surah number
+ */
+export async function getSurahWordByWord(surahId) {
+  const result = {};
+  let page = 1;
+  // quran.com v4 caps `per_page` at 50; paginate until exhausted.
+  for (;;) {
+    const data = await apiFetch(
+      `${QURAN_COM_BASE}/verses/by_chapter/${surahId}?words=true&translation_id=131&per_page=50&page=${page}`
+    );
+    const verses = data?.verses || [];
+    verses.forEach((v) => {
+      const ayahNum = Number(v.verse_key.split(':')[1]);
+      result[ayahNum] = mapVerseWords(v);
+    });
+    const totalPages = data?.pagination?.total_pages || 1;
+    if (page >= totalPages || verses.length === 0) break;
+    page += 1;
+  }
+  return result;
 }
 
 // ── Tajweed ─────────────────────────────────────────────────────────────

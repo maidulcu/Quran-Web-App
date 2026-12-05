@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'out',
   server: {
     androidScheme: 'https',
-    cleartext: true,
+    cleartext: false,
   },
   android: {
     allowMixedContent: true,
@@ -28,10 +28,6 @@ const config: CapacitorConfig = {
       style: 'DARK',
       backgroundColor: '#004532',
       overlaysWebView: false,
-    },
-    App: {
-      // Force reload on app resume to get fresh assets
-      launchUrl: '',
     },
   },
 };

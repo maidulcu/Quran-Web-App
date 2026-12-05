@@ -1,11 +1,13 @@
 'use client';
 import { useState } from 'react';
-import { useAudioPlayer } from '../context/AudioPlayerContext';
+import { useAudioControls, useAudioState, useAudioProgress } from '../context/AudioPlayerContext';
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 export default function AudioPlayerBar() {
-  const { isPlaying, currentAyah, progress, queue, playbackRate, repeatMode, togglePlayPause, seekTo, setPlaybackRate, playAudio, setQueue, cycleRepeatMode } = useAudioPlayer();
+  const { isPlaying, currentAyah, queue, playbackRate, repeatMode } = useAudioState();
+  const { progress } = useAudioProgress();
+  const { togglePlayPause, seekTo, setPlaybackRate, playAudio, setQueue, cycleRepeatMode } = useAudioControls();
   const [showSpeeds, setShowSpeeds] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
 
@@ -38,7 +40,7 @@ export default function AudioPlayerBar() {
           if (e.key === 'ArrowLeft') seekTo(Math.max(0, progress - 0.05));
         }}
       >
-        <div className="h-full bg-primary transition-all relative">
+        <div className="h-full bg-primary transition-[width] duration-150 ease-linear relative">
           <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-primary rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-elevation-2" />
         </div>
       </div>

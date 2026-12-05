@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { getPage } from '../../lib/api';
 import { useFont } from '../../hooks/useFont';
 import { useFontSize } from '../../hooks/useFontSize';
-import { useAudioPlayer } from '../../context/AudioPlayerContext';
+import { useAudioControls, useAudioState } from '../../context/AudioPlayerContext';
 import { useLastReadPage } from '../../hooks/useLastReadPage';
 import PageCanvas from './PageCanvas';
 import PageControls from './PageControls';
@@ -21,7 +21,8 @@ export default function MushafView({ initialData, pageNumber }) {
   const router = useRouter();
   const { fontClass } = useFont();
   useFontSize();
-  const { playAudio, currentAyah, isPlaying } = useAudioPlayer();
+  const { playAudio } = useAudioControls();
+  const { currentAyah, isPlaying } = useAudioState();
   const { saveLastReadPage } = useLastReadPage();
 
   const [pageData, setPageData] = useState(initialData);

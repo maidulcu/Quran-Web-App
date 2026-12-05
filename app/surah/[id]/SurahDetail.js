@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getSurahMultipleEditions, getTafsirForSurah, getTafsirEdition, getSurahTajweed, DEFAULT_TRANSLATION } from '../../lib/api';
-import { useAudioPlayer } from '../../context/AudioPlayerContext';
+import { useAudioControls, useAudioState } from '../../context/AudioPlayerContext';
 import { useLastRead } from '../../hooks/useLastRead';
 import { useFont } from '../../hooks/useFont';
 import { useFontSize } from '../../hooks/useFontSize';
@@ -11,7 +11,7 @@ import { useTafsir } from '../../hooks/useTafsir';
 import { useTajweed } from '../../hooks/useTajweed';
 import { useTranslations } from '../../hooks/useTranslations';
 import { useReadingProgress } from '../../hooks/useReadingProgress';
-import { parseTajweedText } from '../../lib/tajweed';
+import { parseTajweedText, TAJWEED_COLORS } from '../../lib/tajweed';
 import { getSurahInfo } from '../../lib/surahInfo';
 import { useWordByWord } from '../../hooks/useWordByWord';
 import { useNotes } from '../../hooks/useNotes';
@@ -24,27 +24,10 @@ import TranslationSelector from '../../components/TranslationSelector';
 const BISMILLAH = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ';
 const SKIP_BISMILLAH_SURAH = [9];
 
-const TAJWEED_COLORS = [
-  { label: 'Madd', color: '#d946ef', desc: 'Elongation' },
-  { label: 'Ghunnah', color: '#f59e0b', desc: 'Nasal Sound' },
-  { label: 'Ikhfa', color: '#10b981', desc: 'Concealment' },
-  { label: 'Qalqalah', color: '#3b82f6', desc: 'Echoing' },
-];
+const TAJWEED_GUIDE = Object.entries(TAJWEED_COLORS).map(([key, { label, color }]) => ({ key, label, color }));
 
-function WordByWordLine({ surahNumber, ayahNumber, fetchWords }) {
-  const [words, setWords] = useState([]);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    let cancel = false;
-    fetchWords(surahNumber, ayahNumber).then(w => {
-      if (!cancel && w) setWords(w);
-      if (!cancel) setLoaded(true);
-    });
-    return () => { cancel = true; };
-  }, [surahNumber, ayahNumber, fetchWords]);
-
-  if (!loaded || words.length === 0) return null;
+function WordByWordLine({ words }) {
+  if (!words || words.length === 0) return null;
 
   return (
     <div className="mt-2 pt-2 border-t border-dashed border-outline-variant/50 dark:border-outline-variant-dark/50">
@@ -73,14 +56,15 @@ export default function SurahDetail({ initialData }) {
   const [copiedAyah, setCopiedAyah] = useState(null);
   const [showTajweedGuide, setShowTajweedGuide] = useState(true);
   const ayahRefs = useRef({});
-  const { playAudio, currentAyah, isPlaying, setQueue } = useAudioPlayer();
+  const { playAudio, setQueue } = useAudioControls();
+  const { currentAyah, isPlaying } = useAudioState();
   const { saveLastRead } = useLastRead();
   const { fontClass, font, toggleFont } = useFont();
   const { level: fontSizeLevel, label: fontSizeLabel } = useFontSize();
   const { tafsirEnabled, tafsirEdition, toggleTafsir, selectEdition } = useTafsir();
   const { markAyahRead } = useReadingProgress();
   const { tajweedEnabled, toggleTajweed } = useTajweed();
-  const { enabled: wbwEnabled, toggle: toggleWbw, fetchWords } = useWordByWord();
+  const { enabled: wbwEnabled, toggle: toggleWbw, fetchSurahWords, wordData } = useWordByWord();
   const { getNote, saveNote, deleteNote } = useNotes();
   const { selected: selectedTranslations, available: transAvailable, toggleTranslation } = useTranslations();
   const [tajweedData, setTajweedData] = useState({});
@@ -89,6 +73,9 @@ export default function SurahDetail({ initialData }) {
   const [tafsirLoading, setTafsirLoading] = useState(false);
   const [expandedTafsir, setExpandedTafsir] = useState({});
   const [showIntro, setShowIntro] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(30);
+  const PAGE_SIZE = 30;
+  const sentinelRef = useRef(null);
 
   useEffect(() => {
     if (!surah) return;
@@ -112,7 +99,11 @@ export default function SurahDetail({ initialData }) {
     });
 
     return () => observer.disconnect();
-  }, [surah, saveLastRead, markAyahRead]);
+  }, [surah, saveLastRead, markAyahRead, visibleCount]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [surah?.number]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -203,13 +194,40 @@ export default function SurahDetail({ initialData }) {
   }, [surah, tajweedEnabled]);
 
   useEffect(() => {
+    if (wbwEnabled && surah) {
+      fetchSurahWords(surah.number);
+    }
+  }, [wbwEnabled, surah, fetchSurahWords]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !surah) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        setVisibleCount((c) => Math.min(c + PAGE_SIZE, surah.ayahs.length));
+      }
+    }, { rootMargin: '600px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [surah, visibleCount]);
+
+  useEffect(() => {
     if (!currentAyah || !surah) return;
     if (currentAyah.surahName !== surah.englishName) return;
     const el = ayahRefs.current[currentAyah.number];
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (currentAyah.number > visibleCount) {
+      // Target ayah not yet rendered (pagination) — reveal it, then scroll.
+      setVisibleCount(Math.min(
+        Math.ceil(currentAyah.number / PAGE_SIZE) * PAGE_SIZE,
+        surah.ayahs.length
+      ));
+      requestAnimationFrame(() => {
+        ayahRefs.current[currentAyah.number]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
     }
-  }, [currentAyah, surah]);
+  }, [currentAyah, surah, visibleCount]);
 
   const handlePlayAyah = useCallback((ayah) => {
     playAudio({
@@ -350,14 +368,14 @@ export default function SurahDetail({ initialData }) {
               <span className="material-symbols-outlined text-[16px] text-gray-400">close</span>
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {TAJWEED_COLORS.map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                <span className="text-xs text-gray-700 dark:text-gray-300 font-body">{item.label} ({item.desc})</span>
-              </div>
-            ))}
-          </div>
+           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+             {TAJWEED_GUIDE.map((item) => (
+               <div key={item.key} className="flex items-center gap-2">
+                 <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
+                 <span className="text-xs text-gray-700 dark:text-gray-300 font-body">{item.label}</span>
+               </div>
+             ))}
+           </div>
         </div>
       )}
 
@@ -406,7 +424,7 @@ export default function SurahDetail({ initialData }) {
 
       {/* Ayahs */}
       <div className="space-y-ayah-spacing">
-        {surah.ayahs.map((ayah) => (
+        {surah.ayahs.slice(0, visibleCount).map((ayah) => (
           <article
             key={ayah.number}
             ref={(el) => { ayahRefs.current[ayah.number] = el; }}
@@ -463,7 +481,7 @@ export default function SurahDetail({ initialData }) {
 
             {/* Word-by-word */}
             {wbwEnabled && (
-              <WordByWordLine surahNumber={surah.number} ayahNumber={ayah.number} fetchWords={fetchWords} />
+              <WordByWordLine words={wordData[surah.number]?.[ayah.number]} />
             )}
 
             {/* Other translations */}
@@ -495,6 +513,13 @@ export default function SurahDetail({ initialData }) {
           </article>
         ))}
       </div>
+
+      {/* Load-more sentinel */}
+      {visibleCount < surah.ayahs.length && (
+        <div ref={sentinelRef} className="py-8 flex justify-center">
+          <span className="material-symbols-outlined text-outline-variant dark:text-outline-variant-dark animate-spin">progress_activity</span>
+        </div>
+      )}
 
       {/* Prev/Next Surah */}
       <div className="mt-10 flex items-center justify-between">
