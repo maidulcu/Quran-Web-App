@@ -189,7 +189,7 @@ export async function getAlQuranCloudTafsir(surahId, editionId) {
  * Strip dangerous tags/attributes from third-party tafsir HTML before rendering.
  * @param {string} html
  */
-function sanitizeTafsirHtml(html) {
+export function sanitizeTafsirHtml(html) {
   return String(html)
     .replace(/<(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<(script|style|iframe|object|embed)\b[^>]*\/?>/gi, '')
