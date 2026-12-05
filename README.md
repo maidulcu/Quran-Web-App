@@ -1,154 +1,240 @@
-# Quran Web App
+# Al-Quran — Quran Web & Mobile App
 
-**Live:** [quran.learntrueislam.com](https://quran.learntrueislam.com)
+[![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://reactjs.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A feature-rich, production-quality Quran web application built with **Next.js 14**, **React**, and **Tailwind CSS**. Read, listen, and reflect on the Holy Quran with Arabic text, translations, tafsir, tajweed, and audio recitations.
+An offline-first, cross-platform Quran reading and listening application built with **Next.js 14 (App Router)**, **React 18**, **Tailwind CSS**, and **Capacitor 8**. Ships as both a standalone web application and a static-export Android app.
+
+**Live Web App:** [quran.learntrueislam.com](https://quran.learntrueislam.com)
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Scripts Reference](#scripts-reference)
+- [Offline-First Architecture](#offline-first-architecture)
+- [Android Build (Capacitor)](#android-build-capacitor)
+- [Docker Deployment](#docker-deployment)
+- [Configuration](#configuration)
+- [Data Sources & Attribution](#data-sources--attribution)
+- [License](#license)
+
+---
 
 ## Features
 
-### Reading
-- Browse all 114 Surahs with Arabic text and English translation
-- Mushaf page view — page-by-page reading like a physical Quran (604 pages)
-- Juz navigation — 30 juz index with verse references
-- Multiple translations side-by-side (Sahih Intl., Yusuf Ali, Asad, Pickthall, Hilali)
-- Word-by-word translation — tap words to see individual meanings
-- Font switching — Uthmanic and Indo-Pak scripts
-- Font size adjustment
+### Reading & Study
+- **All 114 Surahs** with Arabic text and English translations
+- **Mushaf Page View** — 604-page Quran reader with Cream, White, Sepia, and Dark themes plus keyboard arrow navigation
+- **Juz Index** — Browse all 30 Juzs with verse references
+- **Multiple Translations** — Compare Saheeh International, Abdullah Yusuf Ali, Muhammad Asad, Marmaduke Pickthall, and Hilali & Khan side-by-side
+- **Word-by-Word Translation** — Batch-loaded inline word-by-word Arabic and English meanings per ayah
+- **Script & Typography Controls** — Switch between Uthmanic (`UthmanicHafs1`) and Indo-Pak (`PDMS_Saleem_QuranFont`) scripts and adjust font size
+- **Full-Text Search** — Search across Quran translations and jump directly to matching verses
 
-### Audio
-- High-quality audio recitation (Mishary Rashid Alafasy)
-- Auto-advance through ayahs with queue
-- Audio queue UI — see and manage upcoming ayahs
-- Repeat mode — repeat ayah 1×, 3×, 5×, or infinite
-- Adjustable playback speed (0.5× to 2×)
-- Audio highlight — current ayah highlighted during playback
+### Audio Recitation
+- **High-Quality Recitation** — Verse-by-verse audio recitation (Mishary Rashid Alafasy)
+- **Persistent Bottom Player Bar** — Play/pause, seekable progress slider, playback speed (`0.5×` to `2×`), and repeat modes (`Off`, `1×`, `3×`, `5×`, `∞`)
+- **Playback Queue** — Auto-advance through surah ayahs and inspect or remove upcoming items
+- **Active Ayah Highlighting** — Automatically highlights and scrolls to the currently playing ayah
+- **Offline Audio Caching** — Streamed recitations are cached in IndexedDB for repeat offline playback
 
 ### Tafsir & Tajweed
-- 5 tafsir editions: Jalalayn, Muyassar, Qurtubi, Ibn Kathir, Maarif al-Qur'an
-- Tajweed coloring — color-coded rules (Ham Wasl, Lam, Ghunnah, Madd, Pause)
-- Expandable tafsir sections per ayah
+- **5 Tafsir Editions** — Tafsir al-Jalalayn, Tafsir al-Muyassar, Tafsir al-Qurtubi (Arabic), plus Tafsir Ibn Kathir and Ma'arif al-Qur'an (English)
+- **Color-Coded Tajweed** — Toggleable tajweed rules covering Madd, Ghunnah, Idgham, Qalqalah, Ikhfa, Ham Wasl, Lam Shamsiyya, and Pause / Tafkheem with a collapsible color guide
 
-### Personalization
-- Bookmarks — save and revisit favorite verses
-- Note-taking — write personal notes on any ayah, view all at /notes
-- Reading progress — tracks which ayahs you've read per surah
-- Reading progress dashboard — overall stats, per-surah bars, sort/filter
-- Last read — resume where you left off
-- Verse of the Day — daily ayah on the homepage
+### Personalization & Progress
+- **Bookmarks** — Save favorite Surahs and Ayahs on `/bookmarks`
+- **Personal Notes** — Write and manage per-ayah reflections, browsable at `/notes`
+- **Reading Progress** — Per-surah progress tracking with a stats dashboard at `/progress` and header progress indicator
+- **Last Read & Verse of the Day** — Resume where you left off and view a daily verse on the home screen
 
-### Design & UX
-- Dark mode with anti-FOUC flash prevention
-- Responsive design — mobile, tablet, desktop
-- Custom scrollbar styling
-- Fade-in animations on card entrance
-- Sticky header with active nav highlighting
-- Scroll-aware shadow on header
-- Backdrop blur frosted glass effect
-- Audio player bar — fixed bottom bar with progress, speed, queue, repeat
+### UI, Accessibility & SEO
+- **Dark Mode** with system preference detection and anti-FOUC initialization script
+- **Responsive Navigation** — Sticky desktop header and mobile bottom navigation bar
+- **SEO Ready** — Dynamic per-surah and per-page metadata, Open Graph / Twitter cards, JSON-LD structured data, dynamic XML sitemap (`/sitemap.xml`), and `/robots.txt`
 
-### SEO
-- Dynamic metadata per surah page
-- Open Graph and Twitter card tags
-- Canonical URLs
-- JSON-LD structured data
-- XML sitemap (surahs + mushaf pages)
-- robots.txt with sitemap reference
-- Surah intros with summaries, themes, and virtues
-- Internal linking to [learntrueislam.com](https://learntrueislam.com)
+---
 
 ## Tech Stack
 
-| Technology | Purpose |
-|-----------|---------|
-| [Next.js 14](https://nextjs.org/) | React framework with SSR/SSG |
-| [React 18](https://reactjs.org/) | UI library |
-| [Tailwind CSS](https://tailwindcss.com/) | Utility-first CSS |
-| [AlQuran Cloud API](https://alquran.cloud/api) | Arabic text, audio, translations |
-| [Quran.com API](https://quran.com) | Tafsir, word-by-word, additional translations |
+| Layer | Technology | Purpose |
+|-------|------------|---------|
+| Framework | [Next.js 14](https://nextjs.org/) | App Router, SSR/SSG (`standalone` web & static `export` mobile) |
+| UI | [React 18](https://react.dev/) | Component architecture and context-split audio state |
+| Styling | [Tailwind CSS 3](https://tailwindcss.com/) | Utility-first styling, dark mode, custom typography |
+| Mobile | [Capacitor 8](https://capacitorjs.com/) | Android native shell (`Preferences`, `Network`, `SplashScreen`, `StatusBar`) |
+| Offline Storage | IndexedDB + Capacitor Preferences | Cached API responses, audio blobs, and persistent user preferences |
+| Testing | [Vitest](https://vitest.dev/) + Testing Library | Unit and hook tests (`jsdom` environment) |
+| APIs | [AlQuran Cloud](https://alquran.cloud/api) & [Quran.com](https://quran.com) | Arabic text, audio, translations, tafsir, tajweed, and word-by-word data |
+
+---
 
 ## Project Structure
 
-```
-app/
-├── components/        # Reusable UI components
-│   ├── AudioPlayerBar.js      # Fixed bottom audio player
-│   ├── Header.js              # Sticky nav with active highlighting
-│   ├── Footer.js              # 3-column footer with links
-│   ├── VerseOfDay.js          # Daily ayah display
-│   ├── TranslationSelector.js # Multi-translation dropdown
-│   ├── TafsirSelector.js      # Tafsir edition picker
-│   ├── TajweedToggle.js       # Tajweed coloring toggle
-│   ├── ProgressBar.js         # Reusable progress bar
-│   └── MainWrapper.js         # Audio-aware layout wrapper
-├── context/
-│   └── AudioPlayerContext.js  # Audio state, queue, repeat, playback
-├── hooks/
-│   ├── useBookmarks.js        # Bookmark management
-│   ├── useFont.js             # Font switching (Uthmanic/Indo-Pak)
-│   ├── useLastRead.js         # Resume reading position
-│   ├── useReadingProgress.js  # Per-surah progress tracking
-│   ├── useTafsir.js           # Tafsir toggle + edition
-│   ├── useTajweed.js          # Tajweed toggle
-│   ├── useTranslations.js     # Multi-translation selection
-│   └── useWordByWord.js       # Word-by-word toggle + data
-├── lib/
-│   ├── api.js                 # API service (AlQuran Cloud + Quran.com)
-│   ├── surahInfo.js           # Surah summaries, themes, virtues
-│   ├── verseOfDay.js          # Deterministic daily verse selector
-│   └── tajweed.js             # Tajweed markup parser
-├── surah/
-│   └── [id]/
-│       ├── page.js            # Server component with metadata
-│       └── SurahDetail.js     # Main surah reading view
-├── mushaf/[number]/           # Page-by-page mushaf reader
-├── progress/                  # Reading progress dashboard
-├── search/                    # Advanced search
-├── bookmarks/                 # Saved verses
-├── juzs/                      # 30 Juz index
-├── surahs/                    # 114 Surahs grid
-├── sitemap.js                 # Dynamic XML sitemap
-├── robots.txt                 # Crawler directives
-├── globals.css                # Fonts, scrollbar, animations, tajweed colors
-└── layout.js                  # Root layout with providers
+```text
+├── app/
+│   ├── components/            # Reusable UI components (AudioPlayerBar, Header, Footer, BottomNav, etc.)
+│   ├── context/               # AudioPlayerContext (split state, controls, and progress contexts)
+│   ├── hooks/                 # Custom hooks (bookmarks, notes, progress, fonts, tafsir, tajweed, network, etc.)
+│   ├── lib/                   # API client, offlineStore (IndexedDB), audioCache, storage, tajweed, surahInfo
+│   ├── mushaf/[number]/       # 604-page Mushaf reader
+│   ├── surah/[id]/            # Surah reading view with dynamic metadata & JSON-LD
+│   ├── surahs/                # All 114 Surahs index
+│   ├── juzs/                  # 30 Juz index
+│   ├── search/                # Quran search page
+│   ├── bookmarks/             # Saved bookmarks view
+│   ├── notes/                 # Personal ayah notes view
+│   ├── progress/              # Reading progress dashboard
+│   ├── privacy/               # Privacy policy page
+│   ├── layout.js              # Root layout, anti-FOUC theme script, providers
+│   ├── sitemap.js             # Dynamic XML sitemap (static pages, 114 surahs, 604 mushaf pages)
+│   └── robots.js              # Crawler directives
+├── docs/
+│   ├── ANDROID_BUILD.md       # Android build & Google Play submission guide
+│   └── FONT_SUBSETTING_GUIDE.md
+├── public/
+│   ├── fonts/                 # Bundled Uthmanic & Indo-Pak WOFF2 fonts
+│   └── data/                  # Generated pre-baked offline JSON (gitignored)
+├── scripts/
+│   ├── build-offline-data.mjs # Fetches and bakes core Quran JSON into public/data/
+│   ├── build-android.sh       # End-to-end offline data + mobile export + Gradle build
+│   └── convert-images-to-webp.js
+├── tests/
+│   ├── hooks/                 # Hook tests (useBookmarks, useLastRead, useNotes, useReadingProgress, useSettings)
+│   ├── unit/                  # Utility tests (storage, performance)
+│   └── setup.js               # Vitest/jsdom & Capacitor mocks
+├── capacitor.config.ts        # Capacitor configuration
+├── next.config.js             # Dual-mode Next.js config (standalone vs mobile static export)
+├── Dockerfile                 # Multi-stage production container build
+└── vitest.config.js           # Vitest configuration
 ```
 
-## Setup
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** `20+` (recommended; matches the Docker image)
+- **npm** `9+`
+
+### Installation & Local Development
 
 ```bash
-# Clone the repository
+# 1. Clone the repository
 git clone https://github.com/maidulcu/Quran-Web-App.git
 cd Quran-Web-App
 
-# Install dependencies
+# 2. Install dependencies
 npm install
 
-# Start development server
+# 3. Start the development server
 npm run dev
+```
 
-# Build for production
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Production Web Build
+
+```bash
 npm run build
-
-# Start production server
 npm start
 ```
+
+---
+
+## Scripts Reference
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start Next.js development server |
+| `npm run build` | Build Next.js web app (`output: 'standalone'`) |
+| `npm run start` | Start production Next.js server |
+| `npm run build:mobile` | Build static export (`out/`) with `NEXT_PUBLIC_BUILD_TARGET=mobile` |
+| `npm run build:offline-data` | Pre-bake core Quran surahs, Mushaf pages, and tafsir into `public/data/` |
+| `npm run build:android` | Run offline data generation, mobile build, Capacitor sync, and debug APK build |
+| `npm run build:android:release` | Build signed Android App Bundle (`.aab`) for Play Store release |
+| `npm run lint` | Run ESLint (`next lint`) |
+| `npm run test` | Run Vitest in watch mode |
+| `npm run test:run` | Run Vitest suite once |
+| `npm run test:coverage` | Run Vitest with V8 coverage report |
+
+---
+
+## Offline-First Architecture
+
+API requests in `app/lib/api.js` and `app/lib/offlineStore.js` follow a layered fallback strategy:
+
+1. **In-memory cache** (`Map`) for instant repeat reads within a session
+2. **Pre-baked static JSON** in `/data/...` (generated via `npm run build:offline-data`) so core surahs, Mushaf pages, and Jalalayn tafsir work offline from first launch
+3. **IndexedDB** (`quran-offline`) for persistent caching of API payloads and downloaded recitation MP3s
+4. **Network fetch** from AlQuran Cloud / Quran.com, persisting responses for subsequent offline use
+
+User preferences, bookmarks, notes, and reading progress use `app/lib/storage.js`, which delegates to `@capacitor/preferences` on native platforms and `localStorage` on the web.
+
+---
+
+## Android Build (Capacitor)
+
+The repository supports dual-target builds configured in `next.config.js` and `capacitor.config.ts`.
+
+Prerequisites for Android builds:
+- Java JDK 21+
+- Android Studio / Android SDK
+
+```bash
+# Optional: generate/resume pre-baked offline dataset
+npm run build:offline-data -- --resume
+
+# Build static export and sync Capacitor Android project
+npm run build:mobile
+npx cap sync android
+
+# Or run the full automated debug build script
+npm run build:android
+```
+
+See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md) for keystore setup, release `.aab` builds, and Google Play submission details.
+
+---
 
 ## Docker Deployment
 
 ```bash
-# Build image
+# Build the production image
 docker build -t quran-app .
 
-# Run container
+# Run the container
 docker run -d -p 3000:3000 --name quran-app quran-app
 ```
 
-## Environment
+---
 
-The app requires no environment variables. All configuration is in:
-- `next.config.js` — API rewrites, image domains
-- `app/layout.js` — site metadata, canonical URL
-- `app/sitemap.js` — sitemap generation
+## Configuration
+
+No environment variables are required to run the web app. Key configuration points:
+
+- `next.config.js` — Switches between `standalone` (web) and `export` (mobile) via `NEXT_PUBLIC_BUILD_TARGET=mobile`
+- `app/layout.js` & `app/sitemap.js` & `app/robots.js` — Canonical URL (`SITE_URL` / `BASE_URL`), metadata, and SEO directives
+- `capacitor.config.ts` — App ID (`com.dynamicweblab.quran`), app name (`Al-Quran`), splash screen, and status bar settings
+
+---
+
+## Data Sources & Attribution
+
+- **[AlQuran Cloud API](https://alquran.cloud/api)** — Quran text, tajweed markup, translations, Arabic tafsirs, and audio recitations
+- **[Quran.com API v4](https://quran.com)** — English tafsirs (Ibn Kathir, Ma'arif al-Qur'an) and word-by-word translations
+
+---
 
 ## License
 
-MIT
+This project is licensed under the **MIT License**.
