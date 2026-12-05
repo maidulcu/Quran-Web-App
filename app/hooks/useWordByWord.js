@@ -9,7 +9,8 @@ export function useWordByWord() {
   const [enabled, setEnabled] = useState(false);
   const [wordData, setWordData] = useState({});
   const [loading, setLoading] = useState(false);
-  const fetchingRef = useRef(false);
+  const fetchingRef = useRef(new Set());
+  const loadedRef = useRef(new Set());
 
   useEffect(() => {
     storage.get(WBW_KEY).then(stored => {
@@ -26,22 +27,22 @@ export function useWordByWord() {
   }, []);
 
   // Batch-fetch word-by-word data for a whole surah in one go. Safe to call
-  // repeatedly: a second call while one is in flight is a no-op.
+  // repeatedly: duplicate calls for the same surah while in flight are no-ops.
   const fetchSurahWords = useCallback(async (surahId) => {
-    if (fetchingRef.current) return;
-    if (wordData[surahId] !== undefined) return;
-    fetchingRef.current = true;
+    if (fetchingRef.current.has(surahId) || loadedRef.current.has(surahId)) return;
+    fetchingRef.current.add(surahId);
     setLoading(true);
     try {
       const all = await getSurahWordByWord(surahId);
+      loadedRef.current.add(surahId);
       setWordData(prev => ({ ...prev, [surahId]: all }));
     } catch {
       // Leave empty; lines simply render nothing.
     } finally {
-      setLoading(false);
-      fetchingRef.current = false;
+      fetchingRef.current.delete(surahId);
+      setLoading(fetchingRef.current.size > 0);
     }
-  }, [wordData]);
+  }, []);
 
   // Look up words for a single ayah from the cached surah batch.
   const getWords = useCallback((surahId, ayahNumber) => {
